@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>harry-potter.rs · 源码与状态</title>
+<title>rust-potter.rs · 源码与状态</title>
 <style>:root, html[data-theme="dark"] {
   --bg: #0b0f17;
   --panel: #111723;
@@ -107,7 +107,7 @@ button { cursor: pointer; }
 .accent-btn { background: var(--accent-soft); border-color: rgba(88,166,255,.4); color: var(--accent); font-weight: 600; white-space: nowrap; }
 .accent-btn:hover { background: var(--accent); color: #fff; }
 
-main { padding: 14px 18px 40px; max-width: 1760px; margin: 0 auto; }
+main { padding: 14px 18px 110px; max-width: 1760px; margin: 0 auto; }
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .panel-h {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -117,12 +117,47 @@ main { padding: 14px 18px 40px; max-width: 1760px; margin: 0 auto; }
 .view { display: flex; flex-direction: column; gap: 14px; }
 
 .state-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 14px;
+  z-index: 40;
+  width: min(1400px, calc(100vw - 32px));
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) auto 400px auto;
+  grid-template-columns: minmax(240px, 1.3fr) auto minmax(220px, 360px) auto;
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .48);
 }
+.top-search-wrap { position: relative; z-index: 35; }
+.top-search { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.gs-icon { color: var(--accent); font-size: 20px; line-height: 1; flex: 0 0 auto; }
+#global-search {
+  flex: 1; min-width: 0; background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 12px; font-size: 13.5px; outline: none;
+}
+#global-search:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+#gs-count { flex: 0 0 auto; font-size: 12px; white-space: nowrap; }
+.gs-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; max-height: 62vh; overflow-y: auto;
+  z-index: 50; background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .45);
+}
+.gs-head { padding: 7px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); background: var(--panel2); font-family: monospace; }
+.gs-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--border);
+  background: none; text-align: left; padding: 7px 12px; color: var(--text);
+}
+.gs-item:hover, .gs-item.active { background: var(--hover); }
+.gs-item.active { box-shadow: inset 3px 0 0 var(--accent); }
+.gs-kind {
+  flex: 0 0 46px; text-align: center; font-size: 11px; font-weight: 700; border-radius: 4px;
+  padding: 1px 6px; color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(88,166,255,.3);
+}
+.gs-body { flex: 1; min-width: 0; }
+.gs-loc { font-family: monospace; font-size: 11.5px; color: var(--accent); margin-bottom: 2px; }
+.gs-line { font-family: monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stepper { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .stepper input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
 .icon-btn { min-width: 32px; padding: 2px 9px; font-size: 18px; line-height: 1.3; text-align: center; }
@@ -239,7 +274,7 @@ main { padding: 14px 18px 40px; max-width: 1760px; margin: 0 auto; }
 }
 .try-btn:hover { border-color: var(--ev); color: var(--ev); }
 
-.file-layout, .rule-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 14px; height: calc(100vh - 108px); min-height: 560px; }
+.file-layout, .rule-layout { display: grid; grid-template-columns: 296px minmax(0, 1fr); gap: 14px; height: calc(100vh - 200px); min-height: 340px; }
 .sidebar { display: flex; flex-direction: column; min-height: 0; }
 .side-inputs { display: flex; flex-direction: column; gap: 7px; padding: 10px; border-bottom: 1px solid var(--border); }
 .side-inputs input, #line-jump {
@@ -333,11 +368,18 @@ mark { background: var(--delta-bg); color: var(--delta-text); padding: 0 1px; bo
 ::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 6px; border: 2px solid var(--code-bg); }
 
 @media (max-width: 1180px) {
-  .state-bar { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; }
-  .stepper { grid-column: 1; }
-  .book-jumps { grid-column: 2; }
-  .ch-meta { grid-column: 1; }
-  #open-ch-src { grid-column: 2; justify-self: end; }
+  .state-bar {
+    grid-template-columns: minmax(180px, 1fr) auto auto;
+    width: calc(100vw - 24px); bottom: 12px; gap: 8px 12px; padding: 9px 12px;
+  }
+  .stepper { grid-column: 1; grid-row: 1; }
+  .book-jumps { grid-column: 2; grid-row: 1; }
+  #open-ch-src { grid-column: 3; grid-row: 1; }
+  .ch-meta { grid-column: 1 / -1; grid-row: 2; min-height: 20px; }
+  #ch-book-title { display: none; }
+  #ch-coord { flex: 0 0 auto; }
+  main { padding-bottom: 130px; }
+  .file-layout, .rule-layout { height: calc(100vh - 226px); }
 }
 @media (max-width: 980px) {
   .file-layout, .rule-layout { grid-template-columns: 230px minmax(0, 1fr); }
@@ -349,7 +391,7 @@ mark { background: var(--delta-bg); color: var(--delta-text); padding: 0 1px; bo
 </head>
 <body>
 <header class="topbar">
-  <a class="brand mono" href="#state/1" id="brand">harry-potter<span>.rs</span></a>
+  <a class="brand mono" href="#state/1" id="brand">rust-potter<span>.rs</span></a>
   <nav class="tabs" aria-label="视图">
     <button type="button" class="tab active" data-tab="state">局面 State</button>
     <button type="button" class="tab" data-tab="file">源码 src/</button>
@@ -365,27 +407,14 @@ mark { background: var(--delta-bg); color: var(--delta-text); padding: 0 1px; bo
 
 <main id="main">
   <section id="view-state" class="view">
-    <div class="state-bar panel">
-      <div class="stepper">
-        <button type="button" id="ch-prev" class="icon-btn" title="上一章（←）">‹</button>
-        <input type="range" id="ch-slider" min="1" max="199" value="1" step="1" aria-label="章节滑块">
-        <button type="button" id="ch-next" class="icon-btn" title="下一章（→）">›</button>
+    <div class="top-search-wrap">
+      <div class="top-search panel">
+        <span class="gs-icon mono" aria-hidden="true">⌕</span>
+        <input type="search" id="global-search" placeholder="搜索章节、人物、咒语、事件指令或源码…（按 / 聚焦，Enter 跳转）" autocomplete="off" aria-label="全局搜索">
+        <span id="gs-count" class="muted mono"></span>
+        <button type="button" id="gs-clear" class="ghost-btn" title="清空搜索">清空</button>
       </div>
-      <div class="book-jumps" id="book-jumps">
-        <button type="button" data-book="1" title="第一部">I</button>
-        <button type="button" data-book="2" title="第二部">II</button>
-        <button type="button" data-book="3" title="第三部">III</button>
-        <button type="button" data-book="4" title="第四部">IV</button>
-        <button type="button" data-book="5" title="第五部">V</button>
-        <button type="button" data-book="6" title="第六部">VI</button>
-        <button type="button" data-book="7" title="第七部">VII</button>
-      </div>
-      <div class="ch-meta">
-        <span id="ch-coord" class="mono"></span>
-        <strong id="ch-title"></strong>
-        <span id="ch-book-title" class="muted"></span>
-      </div>
-      <button type="button" id="open-ch-src" class="accent-btn">打开本章源码</button>
+      <div id="gs-results" class="gs-results" hidden></div>
     </div>
 
     <div class="panel struct-panel">
@@ -440,6 +469,29 @@ mark { background: var(--delta-bg); color: var(--delta-text); padding: 0 1px; bo
     </div>
   </section>
 </main>
+
+    <div class="state-bar panel" id="state-bar">
+      <div class="stepper">
+        <button type="button" id="ch-prev" class="icon-btn" title="上一章（←）">‹</button>
+        <input type="range" id="ch-slider" min="1" max="199" value="1" step="1" aria-label="章节滑块">
+        <button type="button" id="ch-next" class="icon-btn" title="下一章（→）">›</button>
+      </div>
+      <div class="book-jumps" id="book-jumps">
+        <button type="button" data-book="1" title="第一部">I</button>
+        <button type="button" data-book="2" title="第二部">II</button>
+        <button type="button" data-book="3" title="第三部">III</button>
+        <button type="button" data-book="4" title="第四部">IV</button>
+        <button type="button" data-book="5" title="第五部">V</button>
+        <button type="button" data-book="6" title="第六部">VI</button>
+        <button type="button" data-book="7" title="第七部">VII</button>
+      </div>
+      <div class="ch-meta">
+        <span id="ch-coord" class="mono"></span>
+        <strong id="ch-title"></strong>
+        <span id="ch-book-title" class="muted"></span>
+      </div>
+      <button type="button" id="open-ch-src" class="accent-btn">打开本章源码</button>
+    </div>
 
 <dialog id="trial-dialog" class="trial-dialog">
   <div class="dlg-h">
@@ -1358,12 +1410,132 @@ mark { background: var(--delta-bg); color: var(--delta-text); padding: 0 1px; bo
 
   window.addEventListener('hashchange', routeFromHash);
   window.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    if (currentTab !== 'state' || dialog.open) return;
     const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open) {
+      e.preventDefault();
+      $('global-search').focus();
+      $('global-search').select();
+      return;
+    }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (currentTab !== 'state' || dialog.open || typing) return;
+    if (e.target && e.target.closest && e.target.closest('#state-bar')) return;
     e.preventDefault();
     setChapter(chIdx + 1 + (e.key === 'ArrowRight' ? 1 : -1), true);
+  });
+
+  // ── 顶部全局搜索 ──
+  let gsItems = [];
+  let gsSel = 0;
+  function markText(text, q) {
+    const ql = q.toLowerCase();
+    const idx = text.toLowerCase().indexOf(ql);
+    if (idx < 0 || !ql) return esc(text);
+    return esc(text.slice(0, idx)) + '<mark>' + esc(text.slice(idx, idx + q.length)) + '</mark>' + esc(text.slice(idx + q.length));
+  }
+  function closeGs() {
+    $('gs-results').hidden = true;
+  }
+  function renderGsSelection() {
+    document.querySelectorAll('#gs-results .gs-item').forEach((el, i) => {
+      el.classList.toggle('active', i === gsSel);
+      if (i === gsSel) el.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  function runGlobalSearch() {
+    const q = $('global-search').value.trim();
+    const box = $('gs-results');
+    $('gs-count').textContent = '';
+    gsItems = [];
+    gsSel = 0;
+    if (!q) { box.hidden = true; return; }
+    const ql = q.toLowerCase();
+
+    const chMatches = [];
+    CHAPTERS.forEach(ch => {
+      if (ch.title.toLowerCase().includes(ql) || ch.book_title.toLowerCase().includes(ql) || `${ch.book}.${ch.bc}` === ql || String(ch.number) === ql) {
+        chMatches.push({
+          kind: '章节',
+          loc: `局面 · ${ch.book}.${ch.bc} · 第 ${ch.number} 回`,
+          text: `${ch.book_title} — ${ch.title}`,
+          go() { closeGs(); routeToHash('#state/' + ch.number); },
+        });
+      }
+    });
+
+    let lineTotal = 0;
+    const lineItems = [];
+    outer: for (const f of FILES) {
+      const lines = getLines(f);
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        if (raw.toLowerCase().includes(ql)) {
+          lineTotal++;
+          if (lineItems.length < 60) {
+            const trimmed = raw.trim();
+            const ln = i + 1;
+            lineItems.push({
+              kind: '代码',
+              loc: `${f.path}:${ln}`,
+              text: trimmed.length > 160 ? trimmed.slice(0, 160) + '…' : trimmed,
+              go() { closeGs(); openFileLoc(f.path, ln); },
+            });
+          }
+          if (lineTotal >= 20000) break outer;
+        }
+      }
+    }
+    gsItems = chMatches.slice(0, 40).concat(lineItems);
+    $('gs-count').textContent = `${chMatches.length + lineTotal} 条`;
+    const head = `<div class="gs-head">${esc(lineTotal > lineItems.length ? `代码命中 ${lineTotal} 行，展示前 ${lineItems.length} 条` : `代码命中 ${lineTotal} 行`)}</div>`;
+    const bodyHtml = gsItems.length ? gsItems.map((it, idx) =>
+      `<button type="button" class="gs-item${idx === gsSel ? ' active' : ''}" data-gs="${idx}">
+        <span class="gs-kind">${it.kind}</span>
+        <div class="gs-body">
+          <div class="gs-loc">${esc(it.loc)}</div>
+          <div class="gs-line">${markText(it.text, q)}</div>
+        </div>
+      </button>`
+    ).join('') : '<div class="gs-head">没有找到匹配「' + esc(q) + '」的结果</div>';
+    box.innerHTML = head + bodyHtml;
+    box.hidden = false;
+  }
+
+  $('global-search').addEventListener('input', runGlobalSearch);
+  $('global-search').addEventListener('focus', () => { if ($('global-search').value.trim()) runGlobalSearch(); });
+  $('global-search').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' && gsItems.length) {
+      e.preventDefault();
+      gsSel = (gsSel + 1) % gsItems.length;
+      renderGsSelection();
+    } else if (e.key === 'ArrowUp' && gsItems.length) {
+      e.preventDefault();
+      gsSel = (gsSel - 1 + gsItems.length) % gsItems.length;
+      renderGsSelection();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const it = gsItems[gsSel] || gsItems[0];
+      if (it) { it.go(); e.target.blur(); }
+    } else if (e.key === 'Escape') {
+      closeGs();
+      e.target.blur();
+    }
+  });
+  $('gs-clear').addEventListener('click', () => {
+    $('global-search').value = '';
+    runGlobalSearch();
+    $('global-search').focus();
+  });
+  $('gs-results').addEventListener('mousedown', e => { e.preventDefault(); });
+  $('gs-results').addEventListener('click', e => {
+    const btn = e.target.closest('[data-gs]');
+    if (!btn) return;
+    const it = gsItems[Number(btn.dataset.gs)];
+    if (it) it.go();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.top-search-wrap')) closeGs();
   });
 
   // 初始化
